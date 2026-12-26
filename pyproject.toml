@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-metadata-cleaner"
+version = "1.0.0"
+description = "Losslessly strip all non-rendering metadata from images using a strict keep-list."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Mohamed Ubaid" }]
+requires-python = ">=3.10"
+keywords = ["metadata", "exif", "c2pa", "privacy", "images", "jpeg", "png", "webp", "gif"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Security",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.urls]
+Homepage = "https://github.com/mubaid/ai-metadata-cleaner"
+Repository = "https://github.com/mubaid/ai-metadata-cleaner"
+Issues = "https://github.com/mubaid/ai-metadata-cleaner/issues"
+
+[project.scripts]
+ai-metadata-cleaner = "clean_metadata:main"
+clean-metadata = "clean_metadata:main"
+
+[tool.setuptools]
+py-modules = ["clean_metadata"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
