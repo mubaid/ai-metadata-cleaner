@@ -700,16 +700,21 @@ class Result:
 
 def publish_bytes(data: bytes, target: Path, backup: bool, scrub: bool,
                   res: Result, origin: Path) -> None:
-    """Write atomically: unique temp file in the target directory, then rename."""
+    """Write atomically: unique temp file in the target directory, then rename.
+
+    If target is a symlink (e.g. --inplace on a symlink), update the symlink's
+    resolved target so the symlink itself is preserved.
+    """
     orig_stat = origin.stat()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if backup and target.exists():
-        bak = target.with_name(target.name + ".bak")
+    write_target = target.resolve(strict=True) if target.is_symlink() else target
+    write_target.parent.mkdir(parents=True, exist_ok=True)
+    if backup and write_target.exists():
+        bak = write_target.with_name(write_target.name + ".bak")
         if not bak.exists():
-            shutil.copy2(target, bak)
+            shutil.copy2(write_target, bak)
 
     fd, tmp_name = tempfile.mkstemp(
-        prefix=f".{target.name}.", suffix=".tmp-aimc", dir=str(target.parent)
+        prefix=f".{write_target.name}.", suffix=".tmp-aimc", dir=str(write_target.parent)
     )
     tmp = Path(tmp_name)
     try:
@@ -719,7 +724,7 @@ def publish_bytes(data: bytes, target: Path, backup: bool, scrub: bool,
             os.chmod(tmp, orig_stat.st_mode & 0o7777)
         except OSError:
             pass
-        os.replace(tmp, target)
+        os.replace(tmp, write_target)
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
@@ -728,9 +733,9 @@ def publish_bytes(data: bytes, target: Path, backup: bool, scrub: bool,
     # A freshly written file always has mtime=now, so preserving the original
     # timestamps means restoring the pre-replace stat explicitly.
     if scrub:
-        os.utime(target, None)
+        os.utime(write_target, None)
     else:
-        os.utime(target, ns=(orig_stat.st_atime_ns, orig_stat.st_mtime_ns))
+        os.utime(write_target, ns=(orig_stat.st_atime_ns, orig_stat.st_mtime_ns))
 
 
 def clean_one(path: Path, exe: str | None, args, dest: Path) -> Result:
@@ -782,6 +787,10 @@ def clean_one(path: Path, exe: str | None, args, dest: Path) -> Result:
         if dry_run:
             res.status = "dry-run"
             return res
+        if args.inplace and not dropped and new == data:
+            res.output = str(path)
+            res.status = "clean"
+            return res
         publish_bytes(
             new, path if args.inplace else dest,
             args.inplace and not args.no_backup,
@@ -807,8 +816,14 @@ def clean_one(path: Path, exe: str | None, args, dest: Path) -> Result:
     if dry_run:
         res.status, res.size_after = "dry-run", res.size_before
         return res
+    if args.inplace and not bad_before:
+        res.size_after = res.size_before
+        res.output = str(path)
+        res.status = "clean"
+        return res
 
-    target_dir = (path if args.inplace else dest).parent
+    target_path = path.resolve(strict=True) if (args.inplace and path.is_symlink()) else (path if args.inplace else dest)
+    target_dir = target_path.parent
     target_dir.mkdir(parents=True, exist_ok=True)
     work_dir = Path(tempfile.mkdtemp(prefix="aimc-", dir=str(target_dir)))
     try:

@@ -425,3 +425,30 @@ def test_cli_inplace_backup_and_timestamps_and_jobs(tmp_path: Path):
     assert int(f1.stat().st_mtime) == old_mtime
     assert b"prompt" not in f1.read_bytes()
     assert b"prompt" not in f2.read_bytes()
+
+
+def test_cli_inplace_noop_on_already_clean_file(tmp_path: Path):
+    clean = tmp_path / "already_clean.png"
+    clean.write_bytes(make_png())
+    old_mtime = 1600000000
+    os.utime(clean, (old_mtime, old_mtime))
+
+    rc = cm.main([str(clean), "--inplace", "-q"])
+    assert rc == 0
+    assert not (tmp_path / "already_clean.png.bak").exists()
+    assert int(clean.stat().st_mtime) == old_mtime
+
+
+def test_cli_inplace_preserves_symlink(tmp_path: Path):
+    real = tmp_path / "real.jpg"
+    real.write_bytes(make_jpeg(extra_segments=[make_jpeg_seg(0xFE, b"secret")]))
+    link = tmp_path / "link.jpg"
+    link.symlink_to(real)
+
+    rc = cm.main([str(link), "--inplace", "-q"])
+    assert rc == 0
+    assert link.is_symlink()
+    assert link.resolve() == real.resolve()
+    assert b"secret" not in real.read_bytes()
+    assert (tmp_path / "real.jpg.bak").exists()
+

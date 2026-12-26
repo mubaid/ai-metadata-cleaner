@@ -1,0 +1,13 @@
+- id: ai-metadata-check
+  name: Check images for metadata
+  description: Fail if any staged image contains removable metadata (EXIF, XMP, C2PA, prompts, trailers).
+  entry: ai-metadata-cleaner --check
+  language: python
+  types: [image]
+
+- id: ai-metadata-clean
+  name: Clean image metadata in place
+  description: Losslessly strip all non-rendering metadata from staged images in place.
+  entry: ai-metadata-cleaner --inplace --no-backup
+  language: python
+  types: [image]

@@ -108,6 +108,19 @@ ai-metadata-cleaner photo.jpg --dry-run --json -
 | `-q, --quiet` | Only print failures, skipped files, and the summary line. |
 | `-V, --version` | Print version and exit. |
 
+## Pre-commit hook
+
+Add to `.pre-commit-config.yaml` to block or clean staged images automatically:
+
+```yaml
+repos:
+  - repo: https://github.com/mubaid/ai-metadata-cleaner
+    rev: main
+    hooks:
+      - id: ai-metadata-check   # fail commit if metadata is found
+      # - id: ai-metadata-clean # or strip metadata in place
+```
+
 ## Exit codes
 
 | Code | Meaning |
